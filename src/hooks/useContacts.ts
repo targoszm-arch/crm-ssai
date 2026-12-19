@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { applyTokenSearch } from "@/lib/searchTokens";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export type Contact = Tables<"contacts"> & {
   connection_strength?: string;
@@ -89,17 +90,18 @@ export function useContacts(
         query = query.in("connection_strength", filters.connectionStrengths);
       }
 
-      // Apply sorting
+      // Apply sorting. `id` goes last so the order is total — most contacts have a
+      // null last_contacted, and paging over ties would repeat or skip rows.
       if (sorting.column) {
         query = query.order(sorting.column, { ascending: sorting.direction === "asc" });
       } else {
         query = query.order("last_contacted", { ascending: false, nullsFirst: false });
       }
+      query = query.order("id", { ascending: true });
 
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data;
+      // Paged: a single request is silently truncated at 1,000 rows, which hid
+      // every contact without a last_contacted date from pickers and the table.
+      return fetchAllRows(query);
     },
   });
 }

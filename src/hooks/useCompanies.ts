@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/integrations/supabase/types";
 import { applyTokenSearch } from "@/lib/searchTokens";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export type Company = Tables<"companies"> & {
   people_count?: number;
@@ -61,11 +62,10 @@ export function useCompanies(
       } else {
         query = query.order("last_interaction", { ascending: false, nullsFirst: false });
       }
+      query = query.order("id", { ascending: true });
 
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data as Company[];
+      // Paged for the same reason as contacts: one request stops at 1,000 rows.
+      return (await fetchAllRows(query)) as Company[];
     },
   });
 }
