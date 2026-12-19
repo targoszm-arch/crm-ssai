@@ -1,5 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// The LMS wraps crm-customers in a project-level auth check that runs BEFORE the
+// X-API-Key comparison, so a request carrying only X-API-Key is rejected with
+// 401 MISSING_CREDENTIALS. A publishable key satisfies that outer check; it is
+// public by design (it ships in every browser bundle) and grants nothing on its
+// own -- the shared X-API-Key is still what authorises the read.
+const LMS_PUBLISHABLE_KEY =
+  Deno.env.get("LMS_PUBLISHABLE_KEY") ?? "sb_publishable_k7D9wrpF0GYhiZdgBsqI_A_UzIf94HD";
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -84,6 +92,7 @@ Deno.serve(async (req) => {
       method: 'GET',
       headers: {
         'X-API-Key': crmApiKey,
+        'apikey': LMS_PUBLISHABLE_KEY,
         'Content-Type': 'application/json',
       },
     });
