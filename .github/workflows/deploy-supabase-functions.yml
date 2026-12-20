@@ -82,7 +82,17 @@ jobs:
           fi
           ref=$(grep '^project_id' supabase/config.toml | cut -d'"' -f2)
           supabase link --project-ref "$ref"
-          supabase db push --include-all
+          # --remote is required: the CLI targets a LOCAL stack by default, and the
+          # runner has none, so a bare `db push` failed with ECONNREFUSED on
+          # 127.0.0.1:54322 and (via `needs:`) skipped every function deploy.
+          #
+          # Dry run first so the log shows exactly what is about to be applied.
+          # A migration file whose version prefix differs from the one recorded in
+          # production's history looks "unapplied" and would be re-run; keep the
+          # filename's version identical to what `supabase_migrations.schema_migrations`
+          # holds when a migration is applied by hand (MCP / SQL editor).
+          supabase db push --remote --include-all --dry-run
+          supabase db push --remote --include-all
 
   deploy:
     name: Deploy Supabase functions
