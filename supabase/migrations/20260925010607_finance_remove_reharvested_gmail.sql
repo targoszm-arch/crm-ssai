@@ -1,5 +1,5 @@
 -- 323 Gmail receipts re-harvested by "Refresh all" an hour after the ledger
--- was cleared down to the Revolut feed (20260925120000). Removed again on the
+-- was cleared down to the Revolut feed (20260925003940). Removed again on the
 -- account holder's instruction, into the same backup tables; Refresh all no
 -- longer runs the Gmail harvest.
 INSERT INTO public.finance_transactions_backup_20260925
